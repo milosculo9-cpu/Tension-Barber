@@ -152,7 +152,7 @@ export default function Home() {
     // Load barbers with their locations
     const { data: barbers } = await supabase
       .from('barbers')
-      .select('*')
+      .select('id, name, location_id, display_order, image_url, is_active')
       .order('display_order')
 
     if (locations && barbers) {
@@ -441,14 +441,6 @@ export default function Home() {
           setShowNoNextSlotWarning(true)
           return
         }
-        
-        // Book the next slot too
-        await supabase
-          .from('barber_available_slots')
-          .update({ is_booked: true })
-          .eq('barber_id', selectedBarber.id)
-          .eq('slot_date', selectedDate.iso)
-          .eq('slot_time', nextSlotTime + ':00')
       }
 
       // Use RPC function to create appointment and get cancellation token
@@ -471,14 +463,6 @@ export default function Home() {
       if (error) throw error
       
       const cancellationToken = data?.[0]?.cancellation_token
-
-      // Mark the main slot as booked
-      await supabase
-        .from('barber_available_slots')
-        .update({ is_booked: true })
-        .eq('barber_id', selectedBarber.id)
-        .eq('slot_date', selectedDate.iso)
-        .eq('slot_time', selectedTime + ':00')
 
       // Update local state immediately
       setAvailableSlots(prev => ({
@@ -924,6 +908,7 @@ export default function Home() {
       {/* ==================== FOOTER ==================== */}
       <footer className="py-8 px-4 bg-black border-t border-zinc-900 text-center">
         <p className="text-zinc-600 text-xs">© {new Date().getFullYear()} TENSION BARBER. Sva prava zadržana.</p>
+        <p className="mt-2"><a href="/politika-privatnosti" className="text-zinc-500 text-xs hover:text-white transition-colors">Politika privatnosti</a></p>
         <p className="text-zinc-700 text-[11px] tracking-wider mt-3">
           Powered by{' '}
           <a
@@ -1115,6 +1100,7 @@ export default function Home() {
                   </button>
                 </div>
               </div>
+              <p className="text-[11px] text-gray-500">Vaše podatke obrađujemo u skladu sa <a href="/politika-privatnosti" target="_blank" className="underline">Politikom privatnosti</a>.</p>
               <div className="modal-actions">
                 <button
                   type="submit"

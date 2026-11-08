@@ -1,21 +1,49 @@
 import { Resend } from 'resend'
+import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { autoRefreshToken: false, persistSession: false } }
+)
 
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+// Ruta prima samo token rezervacije: svi podaci i adresa primaoca citaju se iz baze,
+// a potvrda se salje najvise jednom, pa ruta ne moze da se koristi za slanje proizvoljnih mejlova.
 export async function POST(request) {
+  let claimedId = null
   try {
-    const { 
-      customerName, 
-      customerEmail, 
-      serviceName, 
-      servicePrice, 
-      barberName, 
-      appointmentDate, 
-      appointmentTime,
-      salonAddress,
-      cancellationToken
-    } = await request.json()
+    const { cancellationToken } = await request.json()
+    if (!/^[0-9a-f-]{36}$/i.test(cancellationToken || '')) {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 400 })
+    }
+
+    const { data: claimed } = await supabaseAdmin
+      .from('appointments')
+      .update({ confirmation_sent: true })
+      .eq('cancellation_token', cancellationToken)
+      .eq('confirmation_sent', false)
+      .neq('status', 'cancelled')
+      .select('id, customer_name, customer_email, service_name, service_price, appointment_date, appointment_time, barber:barbers(name, locations(name))')
+      .maybeSingle()
+
+    if (!claimed) return NextResponse.json({ success: true, skipped: true })
+    claimedId = claimed.id
+    if (!claimed.customer_email?.trim()) return NextResponse.json({ success: true, skipped: true })
+
+    const customerName = esc(claimed.customer_name)
+    const customerEmail = claimed.customer_email.trim()
+    const serviceName = esc(claimed.service_name)
+    const servicePrice = claimed.service_price
+    const barberName = esc(claimed.barber?.name)
+    const salonAddress = claimed.barber?.locations?.name?.includes('Petra')
+      ? 'Bulevar kralja Petra I 85'
+      : 'Bulevar patrijarha Pavla 117'
+    const appointmentDate = claimed.appointment_date
+    const appointmentTime = claimed.appointment_time
 
     const dateObj = new Date(appointmentDate)
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
@@ -23,9 +51,7 @@ export async function POST(request) {
     const formattedTime = appointmentTime.slice(0, 5)
     const formattedPrice = servicePrice ? servicePrice.toLocaleString('sr-RS') + ' RSD' : 'Po dogovoru'
 
-    const cancelUrl = cancellationToken 
-      ? `https://tension-barber.rs/api/cancel-reservation?token=${cancellationToken}`
-      : null
+    const cancelUrl = `https://tension-barber.rs/api/cancel-reservation?token=${cancellationToken}`
 
     const { data, error } = await resend.emails.send({
       from: 'Tension Barber <potvrda@tension-barber.rs>',
@@ -156,6 +182,7 @@ export async function POST(request) {
 
     if (error) {
       console.error('Resend error:', error)
+      await supabaseAdmin.from('appointments').update({ confirmation_sent: false }).eq('id', claimedId)
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 

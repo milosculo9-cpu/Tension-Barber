@@ -84,7 +84,7 @@ export default function WaitlistForm({ barber, date, initial, onClose }) {
             </div>
             <label className="flex items-start gap-2 text-xs text-gray-400 pt-1">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
-              <span>Želim da dobijem mejl ako se oslobodi termin za ovaj dan. Odjava je moguća iz svakog mejla.</span>
+              <span>Želim da dobijem mejl ako se oslobodi termin za ovaj dan. Odjava je moguća iz svakog mejla. Više u našoj <a href="/politika-privatnosti" target="_blank" className="underline">Politici privatnosti</a>.</span>
             </label>
             {error && <p className="text-red-400 text-sm">{error}</p>}
             <div className="modal-actions">

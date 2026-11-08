@@ -179,12 +179,9 @@ export default function Dashboard() {
   const supabase = createClientComponentClient();
   const days = getNext14Days();
 
-  // Berberi koji vide sve termine iako nisu admin (Kole, Anđelo). Admin uvek vidi sve.
-  const ALL_VIEW_BARBER_IDS = [
-    'c39c8070-1e50-43f4-a97a-a8f5d30f7690', // Kole
-    '891bb22f-8377-4dc7-b14a-c7544aee6276'  // Anđelo
-  ];
-  const canSeeAll = (b) => !!b && (b.is_admin || ALL_VIEW_BARBER_IDS.includes(b.id));
+  // Svi prijavljeni berberi vide termine svih berbera; zakazuje i menja berber samo svoje, admin sve
+  const canSeeAll = (b) => !!b;
+  const canManageBarber = (targetId) => !!barber?.is_admin || targetId === barber?.id;
   // Nalog za pult: admin bez lokala, nije berber pa nema svoje termine
   const isDeskAccount = (b) => !!b?.is_admin && !b?.location_id;
 
@@ -1835,6 +1832,7 @@ export default function Dashboard() {
                                 onContextMenu={canDrag ? (e) => e.preventDefault() : undefined}
                                 onClick={() => {
                                   if (suppressClickRef.current) return;
+                                  if (!canManageBarber(targetBarber.id)) return;
                                   if (moveMode) {
                                     if (isFree) moveAppointment(moveMode, targetBarber, time);
                                     return;
