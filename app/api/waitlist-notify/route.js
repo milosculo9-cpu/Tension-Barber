@@ -83,5 +83,15 @@ async function handle() {
   return NextResponse.json({ ok: true, people: Object.keys(byPerson).length, sent })
 }
 
-export async function POST() { return handle() }
-export async function GET() { return handle() }
+// Poziva je samo cron posao iz baze, sa tajnim kljucem iz Supabase Vault-a
+async function authorized(request) {
+  const secret = request.headers.get('x-cron-secret')
+  if (!secret) return false
+  const { data, error } = await supabaseAdmin.rpc('check_cron_secret', { p_secret: secret })
+  return !error && data === true
+}
+
+export async function POST(request) {
+  if (!(await authorized(request))) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  return handle()
+}
