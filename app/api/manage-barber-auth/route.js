@@ -24,13 +24,14 @@ const DEPENDENT_TABLES = [
 // Samo ulogovani admin sme da poziva ovu rutu
 async function requireAdmin() {
   const supabase = createRouteHandlerClient({ cookies });
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return { error: 'Niste ulogovani', status: 401 };
+  // getUser proverava token kod Supabase Auth servera (getSession samo cita kolacic, bez provere potpisa)
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) return { error: 'Niste ulogovani', status: 401 };
 
   const { data: me } = await supabaseAdmin
     .from('barbers')
     .select('id, is_admin')
-    .eq('auth_user_id', session.user.id)
+    .eq('auth_user_id', user.id)
     .maybeSingle();
 
   if (!me?.is_admin) return { error: 'Samo admin može da upravlja nalozima', status: 403 };

@@ -1,4 +1,13 @@
 import './globals.css'
+import { Montserrat } from 'next/font/google'
+
+// Font se preuzima pri build-u i servira sa naseg domena (posetioci ne salju zahteve Google-u)
+const montserrat = Montserrat({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['300', '400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-montserrat',
+})
 
 export const metadata = {
   title: 'Tension Barber | Muški frizer Novi Sad',
@@ -21,13 +30,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="sr">
+    <html lang="sr" className={montserrat.variable}>
       <head>
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className="antialiased">
         {children}
